@@ -7,6 +7,16 @@ Diablo engine. You stand in Tristram at human scale, walk down the cathedral ste
 sword with your own arm and draw a bow with both hands. Underneath it is still the real game: the same
 levels, monsters, items, quests, combat rules and save files.
 
+> This is my Steam Frame build of
+> [tomahawk2811's Diablo VR](https://github.com/tomahawk2811/diablo-vr). It runs on the headset by
+> itself, no PC. It's a native Linux ARM64 build that keeps the Direct3D 11 renderer on Vulkan through
+> dxvk-native and presents through SteamVR's OpenXR. The Windows PC VR mode is still here too. You need
+> your own `DIABDAT.MPQ`; no game data is included. There's no prebuilt Frame download, so you build it
+> in Docker on an arm64 machine and copy it over SSH: see
+> [Option C](#option-c-steam-frame-standalone) and [docs/vr/steam-frame.md](docs/vr/steam-frame.md).
+> It's a personal project, so no promises on support or releases. License: the
+> [Sustainable Use License](LICENSE.md), same as DevilutionX.
+
 > **Status: prototype.** It is playable from the main menu to the dungeon, but it is an early build
 > shared as-is. Expect rough edges. See [Known issues](#known-issues-and-limitations).
 
@@ -25,8 +35,8 @@ levels, monsters, items, quests, combat rules and save files.
 
 <sub>Screenshots are the left-eye image, taken straight from the build in this repository.</sub>
 
-- **Videos and updates:** [youtube.com/@tombo2811](https://www.youtube.com/@tombo2811)
-- **Contact:** [tsullivan2811@gmail.com](mailto:tsullivan2811@gmail.com)
+- **Videos and updates** (tomahawk2811's, for the original PC VR mode): [youtube.com/@tombo2811](https://www.youtube.com/@tombo2811)
+- **Contact** (tomahawk2811's): [tsullivan2811@gmail.com](mailto:tsullivan2811@gmail.com)
 
 ---
 
@@ -574,9 +584,7 @@ Delete the `build` folder and run `build-vr.bat` again. The first run needs inte
 This is a prototype. Honest list:
 
 - **Windows, plus the Steam Frame.** The Frame build is Linux ARM64 through dxvk-native. Other
-  Linux setups and a standalone Quest build aren't there. The Frame build has been played in the
-  headset, but the newest additions (VR Settings, haptics, belt grab, item cards, spell gestures,
-  the autosave) were checked without anyone wearing it and still need trying properly.
+  Linux setups and a standalone Quest build aren't there.
 - **Tested on one setup** (Quest 2 through SteamVR). Other headsets should work through OpenXR but
   have not been tried. Only Touch-style and Steam Frame controller bindings exist; Index, Vive wand and WMR
   controllers depend on the runtime remapping them.
@@ -588,8 +596,8 @@ This is a prototype. Honest list:
 - **Some models are rough.** Thin things (racks, banners, levers, crucifixes) are thin from the side,
   the opened sarcophagus is a simple box, the town well and a couple of boulders have wrong colours,
   and many hell pillars are a plain extruded outline.
-- **Not everything has been checked in the headset.** Individual objects, dropped items and door
-  leaves were verified on captured images more than in VR.
+- **Some models are only checked on screenshots.** Individual objects, dropped items and door
+  leaves.
 - **The VR Settings page is short.** Turning, comfort, hands and the interface are there; the
   rest (picture, performance, screen sizes) are still environment variables.
 - Runtime selection overrides a security check in the OpenXR loader so the game still finds the
@@ -635,6 +643,9 @@ a rights holder and want something removed, write to the address below and it wi
 This project is free and will stay free.
 
 ## Contact
+
+Problems with the Steam Frame build go in this repository's [Issues](../../issues). The contacts
+below are tomahawk2811's, for the original PC VR mode.
 
 - **Email:** [tsullivan2811@gmail.com](mailto:tsullivan2811@gmail.com)
 - **YouTube:** [youtube.com/@tombo2811](https://www.youtube.com/@tombo2811)

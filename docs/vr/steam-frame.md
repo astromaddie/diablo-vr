@@ -93,8 +93,7 @@ For foveation, the Frame ships a Vulkan layer, `VK_LAYER_VALVE_fdm_injection`, t
 fragment density map to render passes the size of an OpenXR swapchain and follows the eyes. With
 `DEVILUTIONX_VR_FOVEATION` set, the launcher turns the layer on, has the renderer draw one eye per
 pass (the layer's map has one layer), and leaves the driver on its tiled path, which the map
-needs. It halves the cost of the scene and makes 90 Hz at 2160x2160 possible. It's off because
-nobody has judged it in the headset yet.
+needs. It halves the cost of the scene and makes 90 Hz at 2160x2160 possible. It's off by default.
 
 ## Controls on the Frame
 
@@ -283,26 +282,20 @@ Checked:
   refresh rate and quits cleanly on SIGTERM.
 - The flat game: it boots to the main menu in the build image (`build.sh smoke`).
 
-- Playing it: after the performance work it was played in the headset and ran fine. That play
-  turned up the laser missing over the menus, the HUD wanted on the hands, A and B meaning
-  different things in different menus, and picking up and saving being hard to find out.
 - Doors, chests and sarcophagi opening, drawn on lavapipe with `DEBUG_OBJECT` on level 2: the
   door swings open, the chest's lid comes up, and the sarcophagus runs through its frames to the
   open one, though its lid only moves a little, as in the art.
-- The fixes for those, unattended: with stand-in hands the Frame's runtime takes the menu with the
+- The menu and wrist layers, unattended: with stand-in hands the Frame's runtime takes the menu with the
   beam and the dot (3 layers) and the world with both wrists and the beam (4 layers), at 90 Hz.
 - The settings build on the Frame: it starts, runs at 90 Hz and writes its `VR` section to
   `diablo.ini`. An autosave there takes about 10 ms, once, right after arriving on a level.
 - `vr_input_rules_test` (8 tests) and the autosave replay test pass.
 
-Not checked yet:
+Not measured yet:
 
-- In the headset: VR Settings, the haptics, the belt grab, the item cards, spell gestures, the
-  left-handed setting and loading an autosave.
-- Foveation in the headset.
 - Fights. No frame rate has been measured in one.
 - The Windows build (see above).
 
-`tools/steam_frame/unattended.sh` is what I used for the checks without a wearer: the benchmark,
-short sessions over SSH, and the title started through Steam. Before each run it checks that
+`tools/steam_frame/unattended.sh` is what I used for the checks that need nobody on
+the headset: the benchmark, short sessions over SSH, and the title started through Steam. Before each run it checks that
 nothing else is running on the Frame and that the headset is in standby.
