@@ -3,7 +3,8 @@
 # Steam is also what gives it the controllers: a binary started over SSH sees none.
 #
 # The package holds no game data. The user's own DIABDAT.MPQ goes in the data folder
-# (${XDG_DATA_HOME:-$HOME/.local/share}/DiabloVR, deploy.sh --data copies it there). The same
+# (${XDG_DATA_HOME:-$HOME/.local/share}/DiabloVR, or DIABLO_VR_DATA when that is set; deploy.sh --data
+# and the release installer copy it there). The same
 # folder gets the saves, diablo.ini and run.log. The game's own assets are in assets/ beside
 # the executable, which it finds through SDL_GetBasePath().
 #
@@ -25,7 +26,7 @@ cd "$here"
 export SDL_VIDEODRIVER="${SDL_VIDEODRIVER:-x11}"
 export DISPLAY="${DISPLAY:-:0}"
 
-data="${XDG_DATA_HOME:-$HOME/.local/share}/DiabloVR"
+data="${DIABLO_VR_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/DiabloVR}"
 mkdir -p "$data"
 
 log="$data/run.log"
