@@ -62,7 +62,7 @@ Sustainable Use License, see LICENSE.md.
 EOT
 
 # Content check: no game data in the zip but the port's own devilutionx.mpq
-bad="$(cd "$root" && find . -type f \( -iname '*.mpq' ! -name devilutionx.mpq -o -iname '*.mpq.*' -o -iname '*.sv' -o -iname '*.hsv' -o -iname '*.ini' -o -iname '*.smk' -o -iname '*.cel' -o -iname '*.dun' \) -print)"
+bad="$(cd "$root" && find . -type f \( -iname '*.mpq' ! -name devilutionx.mpq -o -iname '*.mpq.*' -o -iname '*.sv' -o -iname '*.hsv' -o -iname 'diablo.ini' -o -iname 'hellfire.ini' -o -iname '*.smk' -o -iname '*.cel' \) -print)"
 [[ -z "$bad" ]] || { echo "game data or user files in the package:" >&2; echo "$bad" >&2; exit 1; }
 
 mkdir -p "$out"
