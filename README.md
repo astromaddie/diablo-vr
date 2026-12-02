@@ -11,8 +11,8 @@ levels, monsters, items, quests, combat rules and save files.
 > [tomahawk2811's Diablo VR](https://github.com/tomahawk2811/diablo-vr). It runs on the headset by
 > itself, no PC. It's a native Linux ARM64 build that keeps the Direct3D 11 renderer on Vulkan through
 > dxvk-native and presents through SteamVR's OpenXR. The Windows PC VR mode is still here too. You need
-> your own `DIABDAT.MPQ`; no game data is included. There's no prebuilt Frame download, so you build it
-> in Docker on an arm64 machine and copy it over SSH: see
+> your own `DIABDAT.MPQ`; no game data is included. To install it, grab the install ZIP from the
+> [latest release](https://github.com/astromaddie/diablo-vr/releases): see
 > [Option C](#option-c-steam-frame-standalone) and [docs/vr/steam-frame.md](docs/vr/steam-frame.md).
 > It's a personal project, so no promises on support or releases. License: the
 > [Sustainable Use License](LICENSE.md), same as DevilutionX.
@@ -37,6 +37,10 @@ levels, monsters, items, quests, combat rules and save files.
 
 - **Videos and updates** (tomahawk2811's, for the original PC VR mode): [youtube.com/@tombo2811](https://www.youtube.com/@tombo2811)
 - **Contact** (tomahawk2811's): [tsullivan2811@gmail.com](mailto:tsullivan2811@gmail.com)
+
+## Install
+
+Download the install ZIP from the [latest release](https://github.com/astromaddie/diablo-vr/releases), unzip it, and run `./install-diablovr.sh` on the Frame. From a PC, use `./install-diablovr.sh --frame steamos@frame.local`. You need `DIABDAT.MPQ` from your own copy of Diablo. [Option C](#option-c-steam-frame-standalone) has the details.
 
 ---
 
@@ -158,7 +162,7 @@ That's for PC VR. The Steam Frame build runs on the headset itself; what it need
 
 ### Option A: prebuilt download
 
-1. Download the latest zip from the [Releases](../../releases) page and extract it anywhere.
+1. Download the latest zip from tomahawk2811's [Releases](https://github.com/tomahawk2811/diablo-vr/releases) page (the PC VR build, not the Frame one) and extract it anywhere.
 2. Copy `DIABDAT.MPQ` from your own copy of Diablo into the extracted folder, next to `devilutionx.exe`
    (see [Game data](#game-data)).
 3. Start your VR runtime and connect the headset (SteamVR, Quest Link or Virtual Desktop).
@@ -207,9 +211,26 @@ the Steam Frame, on Linux.
 
 ### Option C: Steam Frame (standalone)
 
-The game runs natively on the Steam Frame as a Steam devkit title. There's no prebuilt download for
-it yet. You build it in Docker on an arm64 machine (an Apple Silicon Mac works) and copy it over
-SSH:
+The game runs natively on the Steam Frame, with no PC. Download the install ZIP from the
+[latest release](https://github.com/astromaddie/diablo-vr/releases). You need `DIABDAT.MPQ` from your own
+copy of Diablo. Unzip it and run this on the Frame, in a terminal or over SSH:
+
+```sh
+./install-diablovr.sh
+```
+
+Or from a computer that can SSH to the headset:
+
+```sh
+./install-diablovr.sh --frame steamos@frame.local
+```
+
+It adds Diablo VR to your library as a normal entry at 72 Hz. Steam restarts once while it does that.
+Put `DIABDAT.MPQ` in `~/.local/share/DiabloVR` on the Frame, or pass `--data /path/to/DIABDAT.MPQ`
+(a path on the Frame). Running the installer again upgrades the game and keeps your saves.
+
+To build it yourself instead, use Docker on an arm64 machine (an Apple Silicon Mac works) and copy it
+over SSH:
 
 ```sh
 tools/steam_frame/build.sh image dxvk
@@ -220,7 +241,7 @@ FRAME_HOST=<the Frame's name or address> tools/steam_frame/deploy.sh \
 
 Then start **DiabloVR** from the Steam library on the Frame. It has to be started from Steam,
 because that's what gives it the controllers. Set it to 72 Hz in SteamVR's per-application
-settings. Settings go in `~/.local/share/DiabloVR/vr-settings.env` on the Frame, which starts out
+settings (the installer does that for you). Settings go in `~/.local/share/DiabloVR/vr-settings.env` on the Frame, which starts out
 with defaults that suit its GPU.
 
 [docs/vr/steam-frame.md](docs/vr/steam-frame.md) has the details: how it works, the Frame's
