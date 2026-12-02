@@ -93,6 +93,10 @@ helper="$install_dir/steam/steam_shortcut.py"
 if (( uninstall )); then
     game_running && die "a game is running; quit it first (Steam restarts to drop the entry)"
     [[ -f "$helper" ]] || die "no install found in $install_dir"
+    # the data folder this install was set up with, for the message at the end
+    if [[ -f "$install_dir/start-vr.sh" ]] && grep -q '^export DIABLO_VR_DATA=' "$install_dir/start-vr.sh"; then
+        data_dir="$(bash -c "$(grep '^export DIABLO_VR_DATA=' "$install_dir/start-vr.sh"); printf %s \"\$DIABLO_VR_DATA\"")"
+    fi
     appid="$(python3 "$helper" appid "$title" 2>/dev/null || true)"
     python3 "$helper" remove "$title"
     if [[ -n "$appid" ]]; then
@@ -110,8 +114,11 @@ for f in glob.glob(os.path.expanduser("~/.config/openvr/config/openxr/steam.app.
     os.remove(f)
 PY
     fi
-    rm -rf "$install_dir"
-    rmdir "$(dirname "$install_dir")" 2>/dev/null || true
+    # only a folder this installer made
+    if [[ -f "$install_dir/start-vr.sh" && -f "$install_dir/devilutionx" ]]; then
+        rm -rf "$install_dir"
+        rmdir "$(dirname "$install_dir")" 2>/dev/null || true
+    fi
     say "$title is gone from the library. Your game data, saves and settings are still in $data_dir."
     exit 0
 fi
@@ -153,11 +160,12 @@ for f in ${data_files[@]+"${data_files[@]}"}; do
     [[ -f "$f" ]] || die "$f isn't a file on the Frame"
     [[ "$(head -c 3 "$f")" == "MPQ" ]] || die "$f isn't an MPQ archive"
     base="$(basename "$f")"
-    case "${base,,}" in
+    lower="$(printf '%s' "$base" | tr 'A-Z' 'a-z')"
+    case "$lower" in
         diabdat.mpq|spawn.mpq|hellfire.mpq|hf*.mpq) ;;
         *) die "$base isn't one of Diablo's data files (DIABDAT.MPQ, hellfire.mpq, hf*.mpq)" ;;
     esac
-    if [[ "$(cd "$(dirname "$f")" && pwd)/$base" == "$data_dir/${base,,}" || "$(cd "$(dirname "$f")" && pwd)/$base" == "$data_dir/$base" ]]; then
+    if [[ "$(cd "$(dirname "$f")" && pwd -P)" == "$(cd "$data_dir" && pwd -P)" ]]; then
         say "$base is in the data folder already."
     else
         say "Copying $base ..."
