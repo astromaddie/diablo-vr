@@ -15,7 +15,7 @@
 #include "control/control.hpp"
 #include "cursor.h"
 #include "diablo.h"
-#include "levels/gendung.h"
+#include "interfac.h"
 #include "objects.h"
 #include "player.h"
 #include "qol/visual_store.h"
@@ -27,8 +27,7 @@ namespace {
 
 struct Watched {
 	bool known;
-	int level;
-	int levelType;
+	uint32_t generation;
 	int life;
 	int mana;
 	int characterLevel;
@@ -101,15 +100,14 @@ void WatchObjects(Hand hand, bool buzz)
 
 void UpdateHaptics(Hand main, Hand off, bool onPanel, Hand pointingHand, bool mouseDown)
 {
-	if (!gbRunGame || MyPlayer == nullptr) {
+	if (!gbRunGame || IsLoadingLevel() || MyPlayer == nullptr) {
 		before.known = false;
 		return;
 	}
 	const Player &me = *MyPlayer;
 	Watched now;
 	now.known = true;
-	now.level = currlevel;
-	now.levelType = leveltype;
+	now.generation = LevelLoadGeneration();
 	// Health and mana are fixed point: the snapshots keep their raw values, so comparisons and
 	// shares stay in one unit.
 	now.life = me._pHitPoints.raw();
@@ -124,7 +122,7 @@ void UpdateHaptics(Hand main, Hand off, bool onPanel, Hand pointingHand, bool mo
 	now.clickDown = onPanel && mouseDown;
 
 	// A new level or a loaded game changes everything at once: nothing to feel.
-	const bool settled = before.known && now.level == before.level && now.levelType == before.levelType && !MyPlayerIsDead;
+	const bool settled = before.known && now.generation == before.generation && !MyPlayerIsDead;
 	if (!settled) {
 		objectState.clear();
 		objectBuzzed.clear();

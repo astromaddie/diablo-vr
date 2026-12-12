@@ -697,6 +697,16 @@ void pfile_write_hero(bool writeGameData)
 #endif
 }
 
+void pfile_write_hero_only()
+{
+	SaveWriter saveWriter = GetSaveWriter(gSaveNumber, /*carryForward=*/true);
+	pfile_write_hero(saveWriter, /*writeGameData=*/false);
+
+#ifdef __EMSCRIPTEN__
+	emscripten_run_script("if (typeof Module !== 'undefined' && Module.saveToIndexedDB) Module.saveToIndexedDB();");
+#endif
+}
+
 void AutosaveGame()
 {
 	if (gbIsMultiplayer)

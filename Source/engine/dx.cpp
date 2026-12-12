@@ -7,6 +7,10 @@
 
 #include <cstdint>
 
+#ifdef PSP
+#include <algorithm>
+#endif
+
 #ifdef USE_SDL3
 #include <SDL3/SDL_rect.h>
 #include <SDL3/SDL_render.h>
@@ -50,6 +54,9 @@ int refreshDelay;
 SDL_Renderer *renderer;
 #ifndef USE_SDL1
 SDLTextureUniquePtr texture;
+#ifdef PSP
+SDLTextureUniquePtr PspRightTexture;
+#endif
 #endif
 
 /** Currently active palette */
@@ -153,6 +160,9 @@ void dx_cleanup()
 	RendererTextureSurface = nullptr;
 #ifndef USE_SDL1
 	texture = nullptr;
+#ifdef PSP
+	PspRightTexture = nullptr;
+#endif
 	FreeVirtualGamepadTextures();
 	if (*GetOptions().Graphics.upscale)
 		SDL_DestroyRenderer(renderer);
@@ -167,6 +177,12 @@ void CreateBackBuffer()
 		PalSurface = GetOutputSurface();
 		RenderDirectlyToOutputSurface = true;
 	} else {
+#ifdef PSP
+		// Release the old 8-bit buffer before allocating a wider one when
+		// changing the PSP resolution from the menu.
+		PinnedPalSurface = nullptr;
+		PalSurface = nullptr;
+#endif
 		PinnedPalSurface = SDLWrap::CreateRGBSurfaceWithFormat(
 		    /*flags=*/0,
 		    /*width=*/gnScreenWidth,
@@ -328,6 +344,34 @@ void RenderPresent()
 #else
 		if (SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255) <= -1) ErrSdl();
 		if (SDL_RenderClear(renderer) <= -1) ErrSdl();
+#ifdef PSP
+		const auto *pixels = static_cast<const std::uint8_t *>(surface->pixels);
+		const int firstTextureWidth = std::min<int>(gnScreenWidth, PspFirstTextureWidth);
+		const auto *rightPixels = pixels + firstTextureWidth * surface->format->BytesPerPixel;
+
+		if (SDL_UpdateTexture(texture.get(), nullptr, pixels, surface->pitch) <= -1)
+			ErrSdl();
+
+		if (PspRightTexture != nullptr) {
+			if (SDL_UpdateTexture(PspRightTexture.get(), nullptr, rightPixels, surface->pitch) <= -1)
+				ErrSdl();
+
+			// PSPDEV's SDL2 PSP renderer ignores the logical viewport offset when
+			// drawing textures. Apply it here so the image is positioned correctly.
+			SDL_Rect viewport;
+			SDL_RenderGetViewport(renderer, &viewport);
+
+			const SDL_Rect leftRect = { viewport.x, viewport.y, firstTextureWidth, gnScreenHeight };
+			const SDL_Rect rightRect = { viewport.x + firstTextureWidth, viewport.y, gnScreenWidth - firstTextureWidth, gnScreenHeight };
+
+			if (SDL_RenderCopy(renderer, texture.get(), nullptr, &leftRect) <= -1
+			    || SDL_RenderCopy(renderer, PspRightTexture.get(), nullptr, &rightRect) <= -1)
+				ErrSdl();
+		} else {
+			if (SDL_RenderCopy(renderer, texture.get(), nullptr, nullptr) <= -1)
+				ErrSdl();
+		}
+#else
 		const void *pixels = surface->pixels;
 		int pitch = surface->pitch;
 #ifdef DEVILUTIONX_VR
@@ -338,6 +382,7 @@ void RenderPresent()
 #endif
 		if (SDL_UpdateTexture(texture.get(), nullptr, pixels, pitch) <= -1) ErrSdl();
 		if (SDL_RenderCopy(renderer, texture.get(), nullptr, nullptr) <= -1) ErrSdl();
+#endif
 #endif
 
 		if (ControlMode == ControlTypes::VirtualGamepad) {

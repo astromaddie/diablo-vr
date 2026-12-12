@@ -30,6 +30,7 @@ enum interface_mode : uint8_t {
 	WM_DIABTOWNWARP,
 	WM_DIABTWARPUP,
 	WM_DIABRETOWN,
+	WM_DIABTOWNSWITCH,
 	WM_DIABNEWGAME,
 	WM_DIABLOADGAME,
 
@@ -70,11 +71,18 @@ enum Cutscenes : uint8_t {
 	CutGate,
 };
 
+/** @brief Queues WM_DIABTOWNSWITCH for the local player. The town id is carried in event.user.data1. */
+void QueueTownSwitch(uint8_t townId);
+
 void interface_msg_pump();
 void IncProgress(uint32_t steps = 1);
 void CompleteProgress();
-void ShowProgress(interface_mode uMsg);
 /** True while a level is being loaded (possibly on another thread), i.e. level data must not be read. */
 bool IsLoadingLevel();
+/** Changes after every load, including a reload or a switch between two level-zero towns. */
+uint32_t LevelLoadGeneration();
+
+/** @param destinationTownId Town id for WM_DIABTOWNSWITCH. Other modes ignore it. */
+void ShowProgress(interface_mode uMsg, uint8_t destinationTownId = 0);
 
 } // namespace devilution

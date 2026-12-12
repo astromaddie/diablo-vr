@@ -24,6 +24,7 @@
 #include "engine/render/dun_render.hpp"
 #include "engine/render/light_render.hpp"
 #include "engine/surface.hpp"
+#include "interfac.h"
 #include "levels/dun_tile_data.hpp"
 #include "levels/tile_properties.hpp"
 #include "levels/trigs.h"
@@ -202,6 +203,7 @@ std::vector<BuiltPlacement> builtPlacements;
 
 // What the built data belongs to.
 const std::byte *builtCels;
+uint32_t builtGeneration;
 int builtLevel = -1;
 bool builtSetLevel;
 int builtSetLevelNumber;
@@ -2486,6 +2488,7 @@ void PlaceCarvedProps()
 void Rebuild()
 {
 	builtCels = pDungeonCels.get();
+	builtGeneration = LevelLoadGeneration();
 	builtLevel = currlevel;
 	builtSetLevel = setlevel;
 	builtSetLevelNumber = static_cast<int>(setlvlnum);
@@ -2889,8 +2892,9 @@ void LevelRelease()
 
 void LevelSync()
 {
-	// The CEL pointer alone does not identify a level: a new one's data can land on the old address.
-	if (builtCels != pDungeonCels.get() || builtLevel != currlevel || builtSetLevel != setlevel
+	// Two towns can have the same level number and reuse the same CEL allocation.
+	if (builtGeneration != LevelLoadGeneration() || builtCels != pDungeonCels.get()
+	    || builtLevel != currlevel || builtSetLevel != setlevel
 	    || builtSetLevelNumber != static_cast<int>(setlvlnum) || builtType != leveltype)
 		Rebuild();
 	else if (SpritesFull() && leveltype == DTYPE_TOWN)

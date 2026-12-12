@@ -17,6 +17,23 @@ different is underneath:
 I kept the renderer instead of rewriting it for Vulkan so that the diff stays small and later
 renderer changes carry over.
 
+## Engine Updates
+
+I merged [DevilutionX through 080011e4c](https://github.com/diasurgical/devilutionX/commit/080011e4c8ae82d07c943fa92561e26d920cae28)
+into the Frame build. This includes the new shrine tables and Lua support for towns, classes
+and items. Keep the executable, `assets/` and `mods/hf/` together when upgrading.
+
+Two towns can both be level zero. I use the end of each load to refresh the VR geometry and
+clear old labels and controller feedback, even if the game reuses the same memory. After stairs
+or a portal, centre the left stick once to start moving again. Menu navigation still works.
+
+To check an update, run `python3 tools/steam_frame/tests/check_bindings.py` and build
+`vr_input_rules_test` with `BUILD_TESTING=ON`. The transition test holds the stick through a
+load and checks that movement resumes only after it returns to the dead zone. To check the
+installer, run `python3 tools/steam_frame/tests/check_install_data.py /path/to/DIABDAT.MPQ`.
+It uses a temporary folder and checks the copy byte for byte. It also tries a truncated file
+and checks that the working copy survives.
+
 ## What you need
 
 - A Steam Frame with SSH access as `steamos` (developer mode, your key installed) and the devkit

@@ -227,7 +227,9 @@ Or from a computer that can SSH to the headset:
 
 It adds Diablo VR to your library as a normal entry at 72 Hz. Steam restarts once while it does that.
 Put `DIABDAT.MPQ` in `~/.local/share/DiabloVR` on the Frame, or pass `--data /path/to/DIABDAT.MPQ`
-(a path on the Frame). Running the installer again upgrades the game and keeps your saves.
+(a path on the Frame). If you pick GOG's empty copy in `dx/`, the installer looks one folder up
+for the real archive. It checks for a cut-off copy before replacing your files. Running the installer
+again upgrades the game and keeps your saves.
 
 To build it yourself instead, use Docker on an arm64 machine (an Apple Silicon Mac works) and copy it
 over SSH:
@@ -269,7 +271,7 @@ The layout below uses Touch-style controller names.
 
 | Input | Action |
 |---|---|
-| **Left stick** | Walk in any direction, relative to where you look |
+| **Left stick** | Walk relative to where you look. After stairs or a portal, let the stick centre before moving again |
 | **Right stick left / right** | Turn (45 degree snap by default, smooth turning optional) |
 | **Right stick up / down** | Drink a health potion / a mana potion from the belt |
 | **Swing the right hand** | Melee attack on the neighbouring monster the swing goes towards |
@@ -645,7 +647,10 @@ Rough order, no promises:
   [OpenXR SDK](https://github.com/KhronosGroup/OpenXR-SDK) loader.
 - **[SDL](https://www.libsdl.org/)** and the other libraries DevilutionX builds on (see `3rdParty/`).
 - **[Blender](https://www.blender.org/)**, used to build the models.
-- Drelvak's video *I Made Diablo First Person*, the inspiration for the plain wall and floor look.
+- Drelvak's video *I Made Diablo First Person* inspired the plain walls and floors. His
+  [First Person patch notes](https://drelvak.pages.dev/diablo-first-person/patch-notes) also helped
+  me track down issues with stairs, the title screen and GOG installs. The two projects share
+  DevilutionX and have separate renderers and controls.
 
 ## License and legal
 

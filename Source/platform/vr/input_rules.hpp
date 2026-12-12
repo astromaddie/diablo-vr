@@ -16,6 +16,30 @@ namespace devilution {
 namespace vr {
 namespace rules {
 
+constexpr float MoveDeadZone = 0.1F;
+
+/** Crossing stairs or a portal with the stick held must not walk the player out of the arrival tile. */
+struct MovementGate {
+	uint32_t generation = 0;
+	bool waitForNeutral = false;
+
+	bool EnterLevel(uint32_t current)
+	{
+		if (generation == current)
+			return false;
+		waitForNeutral = generation != 0;
+		generation = current;
+		return true;
+	}
+
+	bool CanMove(float x, float y)
+	{
+		if (x * x + y * y <= MoveDeadZone * MoveDeadZone)
+			waitForNeutral = false;
+		return !waitForNeutral;
+	}
+};
+
 /**
  * Whether A and B confirm and go back (the gamepad's A and B) instead of being the primary and
  * secondary action: on the Frame's controllers, in the main menus and in every in-game menu

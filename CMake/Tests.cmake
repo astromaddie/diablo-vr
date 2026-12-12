@@ -1,6 +1,16 @@
 include(GoogleTest)
 include(functions/copy_files)
 
+# With vcpkg on Windows, every executable and DLL gets a post-link step that
+# copies its DLL dependencies next to it. All the test binaries share the build
+# directory, so rather than running one such step after each of them is linked,
+# deploy the DLLs for all of them in a single step at the end (see below).
+set(_deploy_test_dlls OFF)
+if(WIN32 AND VCPKG_APPLOCAL_DEPS AND Z_VCPKG_EXECUTABLE)
+  set(_deploy_test_dlls ON)
+  set(VCPKG_APPLOCAL_DEPS OFF)
+endif()
+
 add_library(libdevilutionx_so SHARED)
 set_target_properties(libdevilutionx_so PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
 
@@ -16,6 +26,7 @@ set(tests
   assets_test
   automap_test
   cursor_test
+  custom_items_test
   dead_test
   diablo_test
   drlg_common_test
@@ -24,8 +35,10 @@ set(tests
   drlg_l3_test
   drlg_l4_test
   effects_test
+  game_controls_test
   inv_test
   items_test
+  lua_events_test
   math_test
   missiles_test
   multi_logging_test
@@ -34,9 +47,11 @@ set(tests
   quests_test
   reencode_dun_cels_test
   scrollrt_test
+  shrines_test
   stores_test
   tile_properties_test
   timedemo_test
+  town_registry_test
   townerdat_test
   writehero_test
   vendor_test
@@ -48,7 +63,14 @@ set(tests
   spell_ui_test
   char_panel_test
   game_menu_test
+  lua_game_api_test
 )
+# Virtual hotplug tests exercise SDL2's real device handles, not mocked input.
+# The bundled SDL2 leaves SDL2_VERSION unset. VR already requires SDL_JoystickAttachVirtualEx.
+if(NOT USE_SDL1 AND NOT USE_SDL3 AND (DEVILUTIONX_VR OR SDL2_VERSION VERSION_GREATER_EQUAL "2.0.14"))
+  list(APPEND tests controller_hotplug_test)
+endif()
+
 set(standalone_tests
   cl2_to_clx_test
   codec_test
@@ -96,12 +118,46 @@ foreach(test_target ${tests} ${standalone_tests} ${benchmarks})
   endif()
 endforeach()
 
-# Discover the tests when they are run, not right after each one is linked: on
-# Windows, running a test while others are linking and having their DLLs copied
-# next to them can fail the build with a sharing violation.
+if(_deploy_test_dlls)
+  unset(VCPKG_APPLOCAL_DEPS)
+  set(_deploy_test_dlls_commands)
+  foreach(target libdevilutionx_so ${tests} ${standalone_tests} ${benchmarks})
+    list(APPEND _deploy_test_dlls_commands
+      COMMAND "${Z_VCPKG_EXECUTABLE}" z-applocal
+        "--target-binary=$<TARGET_FILE:${target}>"
+        "--installed-bin-dir=${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}$<$<CONFIG:Debug>:/debug>/bin"
+    )
+  endforeach()
+  add_custom_command(
+    OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/test_dlls.stamp"
+    ${_deploy_test_dlls_commands}
+    COMMAND "${CMAKE_COMMAND}" -E touch "${CMAKE_CURRENT_BINARY_DIR}/test_dlls.stamp"
+    DEPENDS libdevilutionx_so ${tests} ${standalone_tests} ${benchmarks}
+    VERBATIM
+  )
+  add_custom_target(test_dlls ALL DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/test_dlls.stamp")
+endif()
+
+# Discover the tests when they are run, not right after each one is linked:
+# a test cannot run before its DLLs are deployed.
 foreach(test_target ${tests} ${standalone_tests})
-  gtest_discover_tests(${test_target} DISCOVERY_MODE PRE_TEST)
+  if(test_target STREQUAL "timedemo_test")
+    # Both replays write to the same hero archive in the copied fixture directory.
+    gtest_discover_tests(${test_target} DISCOVERY_MODE PRE_TEST PROPERTIES RESOURCE_LOCK timedemo_save)
+  else()
+    gtest_discover_tests(${test_target} DISCOVERY_MODE PRE_TEST)
+  endif()
 endforeach()
+
+# The registry test catches std::out_of_range from the standard library's at().
+# A Frame build disables exceptions for the game when ZeroTier is off.
+if(DEVILUTIONX_DISABLE_EXCEPTIONS)
+  if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(town_registry_test PRIVATE -fexceptions)
+  elseif(MSVC)
+    target_compile_options(town_registry_test PRIVATE /EHsc)
+  endif()
+endif()
 
 foreach(test_target ${tests})
   target_link_libraries(${test_target} PRIVATE test_main)
@@ -165,7 +221,7 @@ target_link_dependencies(clx_render_benchmark
   libdevilutionx_log
   libdevilutionx_surface
 )
-target_link_dependencies(crawl_test PRIVATE libdevilutionx_crawl)
+target_link_dependencies(crawl_test PRIVATE GTest::gmock libdevilutionx_crawl)
 target_link_dependencies(crawl_benchmark PRIVATE libdevilutionx_crawl)
 target_link_dependencies(data_file_test PRIVATE libdevilutionx_txtdata app_fatal_for_testing language_for_testing)
 target_link_dependencies(dun_render_benchmark
@@ -182,7 +238,7 @@ target_link_dependencies(dun_render_benchmark
 )
 target_link_dependencies(file_util_test PRIVATE libdevilutionx_file_util app_fatal_for_testing)
 target_link_dependencies(format_int_test PRIVATE libdevilutionx_format_int language_for_testing)
-target_link_dependencies(ini_test PRIVATE libdevilutionx_ini app_fatal_for_testing)
+target_link_dependencies(ini_test PRIVATE GTest::gmock libdevilutionx_ini app_fatal_for_testing)
 target_link_dependencies(mod_identity_test PRIVATE libdevilutionx_mod_identity app_fatal_for_testing)
 target_include_directories(mod_identity_test PRIVATE "${PROJECT_SOURCE_DIR}/3rdParty/PicoSHA2")
 target_link_dependencies(light_render_benchmark PRIVATE libdevilutionx_light_render DevilutionX::SDL libdevilutionx_surface libdevilutionx_paths app_fatal_for_testing)
@@ -195,7 +251,7 @@ target_link_dependencies(palette_blending_benchmark
   app_fatal_for_testing
 )
 target_link_dependencies(parse_int_test PRIVATE libdevilutionx_parse_int)
-target_link_dependencies(path_test PRIVATE libdevilutionx_pathfinding libdevilutionx_direction app_fatal_for_testing)
+target_link_dependencies(path_test PRIVATE GTest::gmock libdevilutionx_pathfinding libdevilutionx_direction app_fatal_for_testing)
 target_link_dependencies(vision_test PRIVATE libdevilutionx_vision)
 target_link_dependencies(path_benchmark PRIVATE libdevilutionx_pathfinding app_fatal_for_testing)
 target_link_dependencies(random_test PRIVATE libdevilutionx_random)

@@ -17,6 +17,7 @@
 #include "cursor.h"
 #include "engine/render/text_render.hpp"
 #include "engine/surface.hpp"
+#include "interfac.h"
 #include "items.h"
 #include "levels/dun_tile_data.hpp"
 #include "levels/gendung.h"
@@ -45,8 +46,7 @@ struct Label {
 	int height = 0;
 };
 std::unordered_map<std::string, Label> labels;
-int labelsLevel = -1;
-int labelsType = -1;
+uint32_t labelsGeneration;
 
 decltype(Monster::hitPoints) lastHitPoints[MaxMonsters];
 bool hitPointsKnown[MaxMonsters];
@@ -287,12 +287,11 @@ void AddLabel(Scene &scene, const std::string &text, UiFlags color, Vec3 at)
 /** The name of everything lying on the floor in sight, and of the monster under the aim. */
 void AddLabels(Scene &scene, bool pointerValid)
 {
-	if (labelsLevel != currlevel || labelsType != static_cast<int>(leveltype)) {
+	if (labelsGeneration != LevelLoadGeneration()) {
 		labels.clear();
 		hitMarks.clear();
 		std::memset(hitPointsKnown, 0, sizeof(hitPointsKnown));
-		labelsLevel = currlevel;
-		labelsType = static_cast<int>(leveltype);
+		labelsGeneration = LevelLoadGeneration();
 	}
 	const float headX = scene.headPosition.x / TileSize;
 	const float headY = scene.headPosition.z / TileSize;

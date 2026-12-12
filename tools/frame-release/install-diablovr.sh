@@ -127,6 +127,8 @@ fi
 game_running && die "a game is running; quit it first (Steam restarts once during the install)"
 command -v python3 >/dev/null || die "python3 is needed"
 
+python3 "$here/steam/install_data.py" "$data_dir" "${data_files[@]}"
+
 # ---- files --------------------------------------------------------------------
 say "Installing to $install_dir ..."
 mkdir -p "$install_dir"
@@ -149,29 +151,10 @@ cp -r "$here/steam/art" "$install_dir/steam/"
 chmod 755 "$install_dir/start-vr.sh" "$install_dir/devilutionx" "$install_dir/LAUNCH-STEAM-FRAME.sh"
 
 # ---- your game data -------------------------------------------------------------
-made_data=0
-[[ -d "$data_dir" ]] || made_data=1
-mkdir -p "$data_dir"
 if [[ ! -e "$data_dir/vr-settings.env" && -f "$here/vr-settings.env" ]]; then
     cp "$here/vr-settings.env" "$data_dir/vr-settings.env"
     say "Put the default VR settings in $data_dir/vr-settings.env."
 fi
-for f in ${data_files[@]+"${data_files[@]}"}; do
-    [[ -f "$f" ]] || die "$f isn't a file on the Frame"
-    [[ "$(head -c 3 "$f")" == "MPQ" ]] || die "$f isn't an MPQ archive"
-    base="$(basename "$f")"
-    lower="$(printf '%s' "$base" | tr 'A-Z' 'a-z')"
-    case "$lower" in
-        diabdat.mpq|spawn.mpq|hellfire.mpq|hf*.mpq) ;;
-        *) die "$base isn't one of Diablo's data files (DIABDAT.MPQ, hellfire.mpq, hf*.mpq)" ;;
-    esac
-    if [[ "$(cd "$(dirname "$f")" && pwd -P)" == "$(cd "$data_dir" && pwd -P)" ]]; then
-        say "$base is in the data folder already."
-    else
-        say "Copying $base ..."
-        cp "$f" "$data_dir/$base"
-    fi
-done
 if [[ -e "$data_dir/DIABDAT.MPQ" || -e "$data_dir/diabdat.mpq" ]]; then
     say "Found DIABDAT.MPQ in $data_dir."
     have_data=1

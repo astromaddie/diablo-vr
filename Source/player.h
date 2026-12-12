@@ -361,6 +361,8 @@ public:
 	uint8_t pDungMsgs2;
 	bool pOriginalCathedral;
 	uint8_t pDiabloKillLevel;
+	/** @brief Town id of the current town (matches TownConfig::townId; 0 = Tristram) */
+	uint8_t _pCurrentTownId;
 	uint16_t wReflections;
 	ItemSpecialEffectHf pDamAcFlags;
 
@@ -667,8 +669,7 @@ public:
 				tmac -= monsterArmor / 8;
 			}
 		}
-		if (tmac < 0)
-			tmac = 0;
+		tmac = std::max(tmac, 0);
 
 		return tmac;
 	}
@@ -918,7 +919,7 @@ extern DVL_API_FOR_TEST uint8_t MyPlayerId;
 extern DVL_API_FOR_TEST Player *MyPlayer;
 extern DVL_API_FOR_TEST std::vector<Player> Players;
 /** @brief What Player items and stats should be displayed? Normally this is identical to MyPlayer but can differ when /inspect was used. */
-extern Player *InspectPlayer;
+extern DVL_API_FOR_TEST Player *InspectPlayer;
 /** @brief Do we currently inspect a remote player (/inspect was used)? In this case the (remote) players items and stats can't be modified. */
 inline bool IsInspectingPlayer()
 {

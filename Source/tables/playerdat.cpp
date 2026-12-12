@@ -20,6 +20,7 @@
 #include "data/record_reader.hpp"
 #include "data/value_reader.hpp"
 #include "items.h"
+#include "lua/lua_event.hpp"
 #include "player.h"
 #include "sound_effect_enums.h"
 #include "tables/textdat.h"
@@ -166,6 +167,15 @@ std::expected<PlayerClassFlag, std::string> ParsePlayerClassFlag(std::string_vie
 	return std::unexpected("Unknown enum value");
 }
 
+std::expected<PlayerClassAvailabilityFlag, std::string> ParsePlayerClassAvailabilityFlag(std::string_view value)
+{
+	const std::optional<PlayerClassAvailabilityFlag> enumValueOpt = magic_enum::enum_cast<PlayerClassAvailabilityFlag>(value);
+	if (enumValueOpt.has_value()) {
+		return enumValueOpt.value();
+	}
+	return std::unexpected("Unknown enum value");
+}
+
 void LoadClassData(std::string_view classPath, ClassAttributes &attributes, PlayerCombatData &combat)
 {
 	const std::string filename = StrCat("txtdata\\classes\\", classPath, "\\attributes.tsv");
@@ -176,6 +186,7 @@ void LoadClassData(std::string_view classPath, ClassAttributes &attributes, Play
 	ValueReader reader { dataFile, filename };
 
 	reader.readEnumList("classFlags", attributes.classFlags, ParsePlayerClassFlag);
+	reader.readEnumList("classAvailabilityFlags", attributes.classAvailabilityFlags, ParsePlayerClassAvailabilityFlag);
 	reader.readInt("baseStr", attributes.baseStr);
 	reader.readInt("baseMag", attributes.baseMag);
 	reader.readInt("baseDex", attributes.baseDex);
@@ -391,6 +402,7 @@ void LoadPlayerDataFiles()
 {
 	ReloadExperienceData();
 	LoadClassDat();
+	lua::PlayerDataLoaded();
 	LoadClassesAttributes();
 }
 

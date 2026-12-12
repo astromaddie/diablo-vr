@@ -113,6 +113,8 @@ float worldPointerHit[3];
 float freeX;
 float freeZ;
 bool freeValid;
+rules::MovementGate movement;
+bool walkHeld;
 int walkTargetX = -1;
 int walkTargetY = -1;
 Uint32 walkSentAt;
@@ -604,6 +606,12 @@ Point TileUnder(float x, float z)
  */
 void SyncFreePosition()
 {
+	if (movement.EnterLevel(LevelLoadGeneration())) {
+		freeValid = false;
+		walkHeld = false;
+		swingTarget = -1;
+		walkTargetX = walkTargetY = -1;
+	}
 	const Player &player = *MyPlayer;
 	const Point under = TileUnder(freeX, freeZ);
 	if (!freeValid || !FreeMovement || gbIsMultiplayer || player.isWalking() || (under != player.position.tile && under != player.position.future)) {
@@ -637,7 +645,6 @@ void Pulse(Hand hand, float amplitude, int milliseconds)
  * goes with it (SyncFreePosition). Letting go stops it on the next tile.
  * @param dirX, dirZ world-space direction scaled by stick deflection
  */
-bool walkHeld;
 void Walk(float dirX, float dirZ)
 {
 	const Uint32 now = SDL_GetTicks();
@@ -674,7 +681,7 @@ void Walk(float dirX, float dirZ)
 /** The stick as QuestZDoom reads it: a dead zone, then a curve that makes small movements easy to make. */
 float StickCurve(float deflection)
 {
-	constexpr float DeadZone = 0.1F;
+	constexpr float DeadZone = rules::MoveDeadZone;
 	if (deflection <= DeadZone)
 		return 0;
 	return std::pow((std::min(deflection, 1.F) - DeadZone) / (1 - DeadZone), 2.2F);
@@ -1268,7 +1275,7 @@ void UpdateInput(XrTime time, float screenHeight)
 
 	// A swing only asks for the game's own primary action; hit chance, damage and
 	// attack speed stay entirely with the original combat code.
-	const bool canSwing = gbRunGame && !gmenu_is_active() && leveltype != DTYPE_TOWN && !bow && !speedbookOpen;
+	const bool canSwing = gbRunGame && !IsLoadingLevel() && !gmenu_is_active() && leveltype != DTYPE_TOWN && !bow && !speedbookOpen;
 	const bool wasSwinging = swinging;
 	swinging = canSwing && speed > (swinging ? SwingSpeed / 2 : SwingSpeed);
 	if (swinging && !wasSwinging) {
@@ -1291,8 +1298,9 @@ void UpdateInput(XrTime time, float screenHeight)
 	// In first person it is smooth locomotion relative to where the player looks.
 	float moveX = leftStick.x;
 	float moveY = -leftStick.y;
+	gliding = false;
 	XrPosef head;
-	if (world3d && Locate(viewSpace, time, head)) {
+	if (world3d && movement.CanMove(leftStick.x, leftStick.y) && Locate(viewSpace, time, head)) {
 		float position[3];
 		float orientation[4];
 		ToWorld(head, position, orientation);
@@ -1310,7 +1318,7 @@ void UpdateInput(XrTime time, float screenHeight)
 			}
 		}
 	}
-	if (world3d)
+	if (world3d || IsLoadingLevel())
 		moveX = moveY = 0; // The gamepad's tile-stepping walk is not used in first person.
 
 	// Right stick: snap turn and potions in first person; potions and menu modifiers on the 2D screen.

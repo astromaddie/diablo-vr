@@ -9,6 +9,22 @@ namespace vr {
 namespace rules {
 namespace {
 
+TEST(VrInputRules, HeldStickStopsAtLevelTransitions)
+{
+	MovementGate gate;
+	EXPECT_TRUE(gate.EnterLevel(1));
+	EXPECT_TRUE(gate.CanMove(0, 1));
+	EXPECT_TRUE(gate.EnterLevel(2));
+	EXPECT_FALSE(gate.CanMove(0, 1));
+	EXPECT_FALSE(gate.EnterLevel(2));
+	EXPECT_FALSE(gate.CanMove(-0.08F, 0.08F));
+	EXPECT_TRUE(gate.CanMove(0.05F, 0.03F));
+	EXPECT_TRUE(gate.CanMove(-1, 0));
+	EXPECT_TRUE(gate.EnterLevel(3));
+	EXPECT_FALSE(gate.CanMove(-1, 0));
+	EXPECT_TRUE(gate.CanMove(0, 0));
+}
+
 TEST(VrInputRules, MenuButtonsOnlyOnFrameControllersInMenus)
 {
 	// Main menus (no world shown), and in a game the game menu, shops, dialogs and the quest log.
