@@ -1,24 +1,25 @@
 # Diablo VR
 
-**The original Diablo (1996), played in first person inside a VR headset.**
+I play Diablo in first person on Steam Frame. This is my standalone ARM64 build of
+[tomahawk2811’s Diablo VR](https://github.com/tomahawk2811/diablo-vr), based on
+[DevilutionX](https://github.com/diasurgical/devilutionX). The PC VR code is here too.
 
-A work-in-progress VR mode for [DevilutionX](https://github.com/diasurgical/devilutionX), the open-source
-Diablo engine. You stand in Tristram at human scale, walk down the cathedral steps yourself, swing your
-sword with your own arm and draw a bow with both hands. Underneath it is still the real game: the same
-levels, monsters, items, quests, combat rules and save files.
+## Install on Steam Frame
 
-> This is my Steam Frame build of
-> [tomahawk2811's Diablo VR](https://github.com/tomahawk2811/diablo-vr). It runs on the headset by
-> itself, no PC. It's a native Linux ARM64 build that keeps the Direct3D 11 renderer on Vulkan through
-> dxvk-native and presents through SteamVR's OpenXR. The Windows PC VR mode is still here too. You need
-> your own `DIABDAT.MPQ`; no game data is included. To install it, grab the install ZIP from the
-> [latest release](https://github.com/astromaddie/diablo-vr/releases): see
-> [Option C](#option-c-steam-frame-standalone) and [docs/vr/steam-frame.md](docs/vr/steam-frame.md).
-> It's a personal project, so no promises on support or releases. License: the
-> [Sustainable Use License](LICENSE.md), same as DevilutionX.
+Download the [0.1.1 installer](https://github.com/astromaddie/diablo-vr/releases/tag/diablovr-v0.1.1)
+and extract it. In a terminal in the extracted folder on the Frame, run
 
-> **Status: prototype.** It is playable from the main menu to the dungeon, but it is an early build
-> shared as-is. Expect rough edges. See [Known issues](#known-issues-and-limitations).
+```sh
+bash install-diablovr.sh --data "$HOME/Downloads/DIABDAT.MPQ"
+```
+
+Use the path to your own Diablo archive. Close any running game first. Steam restarts to add
+**Diablo VR** to the library. Launch it there for controller input. For Hellfire, SSH installs
+and building from source, see [Option C](#option-c-steam-frame-standalone).
+
+I fixed how the view resets when changing levels. Let the left stick centre after using stairs
+or a portal. This is an experimental build. See [known issues](#known-issues-and-limitations)
+and the [Frame notes](docs/vr/steam-frame.md).
 
 <p align="center">
   <img src="docs/vr/town.png" width="49%" alt="Tristram at night, outside the inn">
@@ -37,12 +38,6 @@ levels, monsters, items, quests, combat rules and save files.
 
 - **Videos and updates** (tomahawk2811's, for the original PC VR mode): [youtube.com/@tombo2811](https://www.youtube.com/@tombo2811)
 - **Contact** (tomahawk2811's): [tsullivan2811@gmail.com](mailto:tsullivan2811@gmail.com)
-
-## Install
-
-Download the install ZIP from the [latest release](https://github.com/astromaddie/diablo-vr/releases), unzip it, and run `./install-diablovr.sh` on the Frame. From a PC, use `./install-diablovr.sh --frame steamos@frame.local`. You need `DIABDAT.MPQ` from your own copy of Diablo. [Option C](#option-c-steam-frame-standalone) has the details.
-
----
 
 ## Contents
 
@@ -216,20 +211,23 @@ The game runs natively on the Steam Frame, with no PC. Download the install ZIP 
 copy of Diablo. Unzip it and run this on the Frame, in a terminal or over SSH:
 
 ```sh
-./install-diablovr.sh
+bash install-diablovr.sh
 ```
 
 Or from a computer that can SSH to the headset:
 
 ```sh
-./install-diablovr.sh --frame steamos@frame.local
+bash install-diablovr.sh --frame steamos@frame.local
 ```
 
 It adds Diablo VR to your library as a normal entry at 72 Hz. Steam restarts once while it does that.
 Put `DIABDAT.MPQ` in `~/.local/share/DiabloVR` on the Frame, or pass `--data /path/to/DIABDAT.MPQ`
 (a path on the Frame). If you pick GOG's empty copy in `dx/`, the installer looks one folder up
 for the real archive. It checks for a cut-off copy before replacing your files. Running the installer
-again upgrades the game and keeps your saves.
+again upgrades the game and keeps your saves. Use the same custom paths each time.
+To remove it, run `bash install-diablovr.sh --uninstall`. Your archives and saves stay
+in the data folder. The installer keeps dated copies of the Steam files it edits beside
+the originals with a `.diablovr-backup-*` suffix.
 
 To build it yourself instead, use Docker on an arm64 machine (an Apple Silicon Mac works) and copy it
 over SSH:

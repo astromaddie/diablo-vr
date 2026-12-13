@@ -54,18 +54,19 @@ done
 
 # ---- from a computer: run it on the Frame -------------------------------------
 if [[ -n "$frame_target" ]]; then
-    tmp="/tmp/diablovr-install-$$"
+    [[ "$frame_target" != -* ]] || die "invalid SSH destination"
+    tmp=$(ssh -n "$frame_target" 'mktemp -d /tmp/diablovr-install.XXXXXXXX')
+    [[ "$tmp" =~ ^/tmp/diablovr-install\.[[:alnum:]]+$ ]] || die "invalid staging directory"
+    trap 'ssh -n "$frame_target" "rm -rf -- $tmp"' EXIT
     args=(--title "$title")
     [[ -z "$install_dir" ]] || args+=(--dir "$install_dir")
     [[ -z "$data_dir" ]] || args+=(--data-dir "$data_dir")
     for f in ${data_files[@]+"${data_files[@]}"}; do args+=(--data "$f"); done
     (( uninstall )) && args+=(--uninstall)
     say "Copying the installer to $frame_target ..."
-    ssh -n "$frame_target" "mkdir -p $tmp"
-    scp -q -r "$here"/. "$frame_target:$tmp/"
+    scp -q -r "$here"/{install-diablovr.sh,steam,package,vr-settings.env} "$frame_target:$tmp/"
     status=0
     ssh -t "$frame_target" "bash $tmp/install-diablovr.sh $(printf '%q ' "${args[@]}")" || status=$?
-    ssh -n "$frame_target" "rm -rf $tmp"
     exit $status
 fi
 
@@ -86,16 +87,22 @@ done
     || die "run this on the Steam Frame (or use --frame steamos@<headset> from a computer)"
 
 game_running() { pgrep -f '[r]eaper SteamLaunch' >/dev/null 2>&1; }
-helper="$install_dir/steam/steam_shortcut.py"
-[[ -f "$helper" ]] || helper="$here/steam/steam_shortcut.py"
+install_dir=$(realpath -m -- "$install_dir")
+data_dir=$(realpath -m -- "$data_dir")
+[[ "$install_dir" == "$HOME/"* && "$install_dir" != "$HOME" && "$install_dir" != "$steam_root" ]] || die "choose a dedicated program folder inside your home"
+[[ "$data_dir/" != "$install_dir/"* && "$install_dir/" != "$data_dir/"* ]] || die "keep the program and data folders separate"
+if [[ -d "$install_dir" && -n "$(ls -A "$install_dir")" ]]; then
+    [[ -f "$install_dir/devilutionx" && -f "$install_dir/BUILD-METADATA.json" && -f "$install_dir/start-vr.sh" ]] || die "choose an empty folder or an existing Diablo VR install"
+fi
+helper="$here/steam/steam_shortcut.py"
 
 # ---- uninstall ----------------------------------------------------------------
 if (( uninstall )); then
     game_running && die "a game is running; quit it first (Steam restarts to drop the entry)"
     [[ -f "$helper" ]] || die "no install found in $install_dir"
-    # the data folder this install was set up with, for the message at the end
-    if [[ -f "$install_dir/start-vr.sh" ]] && grep -q '^export DIABLO_VR_DATA=' "$install_dir/start-vr.sh"; then
-        data_dir="$(bash -c "$(grep '^export DIABLO_VR_DATA=' "$install_dir/start-vr.sh"); printf %s \"\$DIABLO_VR_DATA\"")"
+    [[ -f "$install_dir/start-vr.sh" ]] || die "no Diablo VR install in $install_dir"
+    if [[ -f "$install_dir/.data-path" ]]; then
+        IFS= read -r data_dir < "$install_dir/.data-path"
     fi
     appid="$(python3 "$helper" appid "$title" 2>/dev/null || true)"
     python3 "$helper" remove "$title"
@@ -116,17 +123,26 @@ PY
     fi
     # only a folder this installer made
     if [[ -f "$install_dir/start-vr.sh" && -f "$install_dir/devilutionx" ]]; then
-        rm -rf "$install_dir"
-        rmdir "$(dirname "$install_dir")" 2>/dev/null || true
+        for item in devilutionx devilutionx.mpq lib assets mods vrassets LAUNCH-STEAM-FRAME.sh BUILD-METADATA.json steam start-vr.sh .data-path; do
+            rm -rf -- "${install_dir:?}/$item"
+        done
+        rmdir "$install_dir" 2>/dev/null || true
     fi
     say "$title is gone from the library. Your game data, saves and settings are still in $data_dir."
     exit 0
 fi
 
-[[ -x "$here/package/devilutionx" ]] || die "no package/devilutionx next to this script"
+[[ -f "$here/package/devilutionx" ]] || die "no package/devilutionx next to this script"
 game_running && die "a game is running; quit it first (Steam restarts once during the install)"
 command -v python3 >/dev/null || die "python3 is needed"
 
+for i in "${!data_files[@]}"; do
+    p="${data_files[i]}"
+    case "$p" in
+        '~/'*) data_files[i]="$HOME/${p:2}" ;;
+        '$HOME/'*) data_files[i]="$HOME/${p:6}" ;;
+    esac
+done
 python3 "$here/steam/install_data.py" "$data_dir" "${data_files[@]}"
 
 # ---- files --------------------------------------------------------------------
@@ -137,6 +153,7 @@ for item in devilutionx devilutionx.mpq lib assets mods vrassets LAUNCH-STEAM-FR
     rm -rf "${install_dir:?}/$item"
 done
 cp -a "$here/package/." "$install_dir/"
+printf '%s\n' "$data_dir" > "$install_dir/.data-path"
 mkdir -p "$install_dir/steam"
 cp "$here/steam/steam_shortcut.py" "$install_dir/steam/"
 cp -r "$here/steam/art" "$install_dir/steam/"

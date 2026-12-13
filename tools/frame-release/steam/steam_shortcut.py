@@ -91,7 +91,7 @@ def load_shortcuts(path):
 
 def save_shortcuts(path, items):
     if os.path.exists(path):
-        shutil.copyfile(path, path + ".diablovr-backup")
+        shutil.copyfile(path, path + ".diablovr-backup-" + str(time.time_ns()))
     data = vdf_write(items) + b"\x08"
     tmp = path + ".tmp"
     open(tmp, "wb").write(data)
@@ -140,7 +140,7 @@ def without_mapping(text, appid):
 def set_compat(appid, tool):
     path = os.path.join(STEAM, "config/config.vdf")
     text = open(path).read()
-    shutil.copyfile(path, path + ".diablovr-backup")
+    shutil.copyfile(path, path + ".diablovr-backup-" + str(time.time_ns()))
     text = without_mapping(text, appid)   # (replace a mapping already there for this id)
     m = re.search(r'(\n(\t*)"CompatToolMapping"\n\t*\{\n)', text)
     if not m:
@@ -158,7 +158,7 @@ def remove_compat(appid):
     text = open(path).read()
     new = without_mapping(text, appid)
     if new != text:
-        shutil.copyfile(path, path + ".diablovr-backup")
+        shutil.copyfile(path, path + ".diablovr-backup-" + str(time.time_ns()))
         open(path + ".tmp", "w").write(new)
         os.replace(path + ".tmp", path)
 
@@ -205,7 +205,12 @@ def set_steamvr(appid, refresh, eye):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         json.dump(settings, open(path + ".tmp", "w"), indent=3)
         os.replace(path + ".tmp", path)
-    print("SteamVR: %s at %s Hz, %s pixels an eye" % (key, refresh, eye))
+    changes = []
+    if refresh is not None:
+        changes.append("%s Hz" % refresh)
+    if eye is not None:
+        changes.append("%s pixels per eye" % eye)
+    print(key, ", ".join(changes))
 
 
 def steam_running():
